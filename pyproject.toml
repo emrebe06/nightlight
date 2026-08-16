@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nightlight-epistemic-guide"
+version = "0.1.0"
+description = "A deterministic epistemic guidance layer for agent runtimes"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+nightlight = "nightlight.cli:main"
+nightlight-force-local = "nightlight.force_cli:main"
+nightlight-mcp = "nightlight.mcp_server:main"
+
+[tool.setuptools.packages.find]
+include = ["nightlight*"]

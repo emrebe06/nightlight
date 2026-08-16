@@ -1,0 +1,64 @@
+NIGHTLIGHT
+==========
+
+Purpose
+-------
+Nightlight does not answer the task for an agent. It preserves the boundary
+between observed facts, evidence-backed inferences, explicit unknowns and
+verified progress. It then exposes the smallest currently reachable step.
+
+No external dependency is required.
+
+Quick start
+-----------
+Run commands from this directory:
+
+  python -m nightlight init state/mission.json --goal "Improve grounded behavior"
+  python -m nightlight status state/mission.json
+
+Record an unknown:
+
+  python -m nightlight claim state/mission.json unknown ^
+    --statement "Exact tokenizer revision is not known" --blocking
+
+Record evidence. Evidence is unverified by default:
+
+  python -m nightlight evidence add state/mission.json ^
+    --kind human_decision ^
+    --summary "Objective approved by mission owner" ^
+    --reference "local://objective-contract" ^
+    --actor producer-a
+
+The command prints an evidence ID. A different actor must verify it:
+
+  python -m nightlight evidence set-status state/mission.json ^
+    ev_REPLACE_WITH_PRINTED_ID verified ^
+    --reason "Independent review passed" --actor verifier-b
+
+Then use it to verify the current step:
+
+  python -m nightlight step verify state/mission.json G0_OBJECTIVE ^
+    --evidence ev_REPLACE_WITH_PRINTED_ID
+
+Inspect the next safe step:
+
+  python -m nightlight status state/mission.json
+
+Verify chain-of-custody:
+
+  python -m nightlight audit state/mission.json
+
+Core invariants
+---------------
+1. An observation, inference or refutation requires verified evidence.
+2. An unknown cannot carry pretend supporting evidence.
+3. A workflow step cannot pass without its required evidence kinds.
+4. A workflow step cannot skip an unverified prerequisite.
+5. State changes append a hash-chained event.
+6. An evidence producer cannot verify the same evidence.
+7. Silent goal, current-state or event-history edits are detected on load.
+8. NOT_RUN is never represented as verified progress.
+
+The runtime integration point is Nightlight.guidance(). Its return value keeps
+the target, seen state, inferences, darkness, last error, tools and next step in
+separate fields so an agent cannot accidentally flatten them into one story.

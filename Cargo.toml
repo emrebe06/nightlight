@@ -1,0 +1,21 @@
+[package]
+name = "nightlight-runtime"
+version = "0.1.0"
+edition = "2024"
+description = "Fail-closed XOR gate for temporary agent reasoning forms"
+
+[lib]
+name = "nightlight_runtime"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nightlight-runtime"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.dev]
+codegen-units = 1
+
+[profile.release]
+codegen-units = 1

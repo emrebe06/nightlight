@@ -1,0 +1,65 @@
+NIGHTLIGHT BARE-METAL CONTRACT
+==============================
+
+No C runtime, libc, allocator or operating-system API is used.
+
+Control path:
+
+  LLM request
+      -> Rust state machine (NORMAL / UNCERTAIN / RECOVERY / VERIFIED / LOCKED)
+      -> trusted human OPEN_RECOVERY grant
+      -> Rust capability policy
+      -> bounded Recovery Form
+      -> Rust executor
+      -> narrow assembly primitives
+
+Authority rules:
+
+1. An LLM can construct RecoveryRequest, never HumanGrant.
+2. HumanGrantRaw must arrive through a trusted mailbox outside the LLM channel.
+3. XOR is an assembly invariant guard: NORMAL and RECOVERY cannot both execute.
+4. Policy and capability decisions stay in Rust, never assembly.
+5. Each executor operation consumes lease budget.
+6. Failure rotates a small lease under the same grant; it adds no authority.
+7. Verified progress immediately zeroes capabilities and closes the form.
+8. Goal drift, invalid state or contradictory mode locks the runtime.
+9. Session budget exhaustion returns to UNCERTAIN and asks the human for a new
+   grant; the agent does not silently abandon the mission or retain old power.
+
+Motivation is a runtime persistence rule, not emotional decoration:
+
+  Hedef hâlâ orada. Son doğrulanmış izden ayrılma; bütün yolu değil,
+  karanlıktaki en küçük doğrulanabilir adımı görünür yap.
+
+The form repeats bounded attempts under one human grant. It must vary the
+hypothesis after failure, preserve evidence, and close immediately on verified
+progress. It cannot keep capabilities merely because the LLM wants more time.
+
+Important security boundary:
+
+HumanGrantRaw.integrity_xor detects accidental corruption; it is not identity
+authentication. Real hardware must authenticate the human-control mailbox in a
+bootloader, secure monitor, TPM-backed channel or equivalent trusted boundary.
+Nightlight intentionally does not pretend XOR is cryptographic authentication.
+
+Build prerequisites when the owner chooses to build:
+
+  nightly Rust
+  rust-src
+  llvm-tools-preview
+  an x86_64 Multiboot2-compatible loader or VM
+
+No build or test is automatically performed by this project.
+
+Build command:
+
+  cargo +nightly build --release -Zjson-target-spec
+
+  Current nightly Cargo gates custom .json target specs behind the unstable
+  -Zjson-target-spec flag; it cannot be set from .cargo/config.toml, so pass
+  it on every invocation. On Windows, if both nightly-*-gnu and nightly-*-msvc
+  toolchains are installed, use the explicit gnu one:
+  `cargo +nightly-x86_64-pc-windows-gnu build --release -Zjson-target-spec`.
+  The MSVC linker mishandles non-ASCII characters in the build path (e.g. a
+  Windows username containing accented letters) and fails with a garbled
+  "extra operand" error; the GNU/mingw toolchain does not have this problem.

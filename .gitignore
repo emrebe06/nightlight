@@ -1,0 +1,6 @@
+/target/
+baremetal/target/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
